@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Driveway Measure Pro</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --panel: #ffffff;
+      --line: #d8e0ea;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: #1d4ed8;
+      --good: #15803d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      min-height: 100vh;
+    }
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      padding: 16px;
+      overflow-y: auto;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: 22px;
+    }
+    .sub {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    input, button {
+      font: inherit;
+    }
+    input {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+    }
+    button {
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 12px;
+      background: #fff;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--muted);
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fafcff;
+    }
+    .stat .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .stat .value {
+      font-size: 24px;
+      font-weight: bold;
+      line-height: 1.1;
+    }
+    .small {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .quote {
+      font-size: 34px;
+      color: var(--good);
+      font-weight: bold;
+      margin: 6px 0 0;
+    }
+    .help {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+      margin-top: 10px;
+    }
+    #map {
+      width: 100%;
+      min-height: 100vh;
+    }
+    .top-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+      #map {
+        min-height: 65vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <h1>Driveway Measure Pro</h1>
+      <p class="sub">Search the property, switch to satellite, then click around the driveway corners to measure square footage.</p>
+
+      <div class="row">
+        <input id="addressInput" type="text" placeholder="Enter address" />
+        <button class="primary" id="findBtn">Find</button>
+      </div>
+
+      <div class="row">
+        <button id="satelliteBtn">Satellite</button>
+        <button id="roadmapBtn">Map</button>
+        <button id="undoBtn">Undo</button>
+        <button id="clearBtn">Clear</button>
+      </div>
+
+      <div class="row">
+        <input id="customerInput" type="text" placeholder="Customer name" />
+        <input id="rateInput" type="number" min="0" step="0.01" value="0.20" />
+      </div>
+
+      <div class="help">
+        Tap around the driveway corners on the map. Drag red points to fine-tune. Add a rate to get a quote instantly.
+      </div>
+
+      <div class="card">
+        <h2>Measurement</h2>
+        <div class="stat-grid">
+          <div class="stat">
+            <div class="label">Area</div>
+            <div class="value" id="areaSqFt">0.0</div>
+            <div class="small">sq ft</div>
+          </div>
+          <div class="stat">
+            <div class="label">Perimeter</div>
+            <div class="value" id="perimeterFt">0.0</div>
+            <div class="small">ft</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Estimated Quote</h2>
+        <div class="top-note">Area × price per sq ft</div>
+        <div class="quote" id="quoteValue">$0.00</div>
+      </div>
+
+      <div class="card">
+        <h2>Project Actions</h2>
+        <div class="row">
+          <button id="saveBtn">Save Job</button>
+          <button id="exampleBtn">Example</button>
+          <button id="exportBtn">Export</button>
+          <button id="resetViewBtn">Reset View</button>
+        </div>
+        <div id="savedJobs" class="help">No saved jobs yet.</div>
+      </div>
+    </aside>
+
+    <main>
+      <div id="map"></div>
+    </main>
+  </div>
+
+  <script>
+    const API_KEY = "AIzaSyD_K7-Y2qNK9WV0dh2iYHEAGBjzE0F7ow4";
+
+    let map;
+    let polygon;
+    let geocoder;
+    let markerRefs = [];
+    let path = [];
+    let defaultCenter = { lat: 37.7749, lng: -122.4194 };
+
+    function loadGoogleMaps() {
+      const script = document.createElement("script");
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${API_KEY}&libraries=geometry,places&callback=initMap`;
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+
+    function initMap() {
+      geocoder = new google.maps.Geocoder();
+
+      map = new google.maps.Map(document.getElementById("map"), {
+        center: defaultCenter,
+        zoom: 19,
+        mapTypeId: "satellite",
+        gestureHandling: "greedy",
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: true
+      });
+
+      polygon = new google.maps.Polygon({
+        paths: path,
+        strokeColor: "#1d4ed8",
+        strokeOpacity: 1,
+        strokeWeight: 2,
+        fillColor: "#60a5fa",
+        fillOpacity: 0.25,
+        editable: false,
+        map: map
+      });
+
+      map.addListener("click", (event) => addPoint(event.latLng));
+
+      bindUi();
+      refreshSavedJobs();
+      updateMeasurements();
+    }
+
+    function bindUi() {
+      document.getElementById("findBtn").addEventListener("click", searchAddress);
+      document.getElementById("addressInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") searchAddress();
+      });
+      document.getElementById("satelliteBtn").addEventListener("click", () => map.setMapTypeId("satellite"));
+      document.getElementById("roadmapBtn").addEventListener("click", () => map.setMapTypeId("roadmap"));
+      document.getElementById("undoBtn").addEventListener("click", undoPoint);
+      document.getElementById("clearBtn").addEventListener("click", clearAll);
+      document.getElementById("rateInput").addEventListener("input", updateMeasurements);
+      document.getElementById("saveBtn").addEventListener("click", saveJob);
+      document.getElementById("exportBtn").addEventListener("click", exportJob);
+      document.getElementById("exampleBtn").addEventListener("click", loadExampleShape);
+      document.getElementById("resetViewBtn").addEventListener("click", () => {
+        map.setCenter(defaultCenter);
+        map.setZoom(19);
+      });
+    }
+
+    function searchAddress() {
+      const address = document.getElementById("addressInput").value.trim();
+      if (!address) return alert("Enter an address first.");
+
+      geocoder.geocode({ address }, (results, status) => {
+        if (status === "OK" && results[0]) {
+          map.setCenter(results[0].geometry.location);
+          map.setZoom(20);
+        } else {
+          alert("Address not found. Double-check the address and try again.");
+        }
+      });
+    }
+
+    function addPoint(latLng) {
+      path.push({ lat: latLng.lat(), lng: latLng.lng() });
+      syncPolygon();
+    }
+
+    function undoPoint() {
+      if (!path.length) return;
+      path.pop();
+      syncPolygon();
+    }
+
+    function clearAll() {
+      path = [];
+      syncPolygon();
+    }
+
+    function syncPolygon() {
+      polygon.setPath(path);
+      rebuildMarkers();
+      updateMeasurements();
+    }
+
+    function rebuildMarkers() {
+      markerRefs.forEach(m => m.setMap(null));
+      markerRefs = [];
+
+      path.forEach((point, index) => {
+        const marker = new google.maps.Marker({
+          position: point,
+          map,
+          draggable: true,
+          label: {
+            text: String(index + 1),
+            color: "#ffffff",
+            fontSize: "11px",
+            fontWeight: "bold"
+          }
+        });
+
+        marker.addListener("drag", (event) => {
+          path[index] = { lat: event.latLng.lat(), lng: event.latLng.lng() };
+          polygon.setPath(path);
+          updateMeasurements();
+        });
+
+        markerRefs.push(marker);
+      });
+    }
+
+    function updateMeasurements() {
+      let areaSqFt = 0;
+      let perimeterFt = 0;
+
+      if (path.length >= 3) {
+        areaSqFt = google.maps.geometry.spherical.computeArea(polygon.getPath()) * 10.7639104;
+        perimeterFt = google.maps.geometry.spherical.computeLength(polygon.getPath()) * 3.28084;
+      } else if (path.length >= 2) {
+        const polylinePath = path.map(p => new google.maps.LatLng(p.lat, p.lng));
+        perimeterFt = google.maps.geometry.spherical.computeLength(polylinePath) * 3.28084;
+      }
+
+      const rate = parseFloat(document.getElementById("rateInput").value) || 0;
+      const quote = areaSqFt * rate;
+
+      document.getElementById("areaSqFt").textContent = areaSqFt.toFixed(1);
+      document.getElementById("perimeterFt").textContent = perimeterFt.toFixed(1);
+      document.getElementById("quoteValue").textContent = `$${quote.toFixed(2)}`;
+    }
+
+    function saveJob() {
+      const customer = document.getElementById("customerInput").value.trim() || "Unnamed customer";
+      const address = document.getElementById("addressInput").value.trim() || "No address entered";
+      const rate = parseFloat(document.getElementById("rateInput").value) || 0;
+
+      if (path.length < 3) {
+        return alert("Add at least 3 points around the driveway before saving.");
+      }
+
+      const area = document.getElementById("areaSqFt").textContent;
+      const perimeter = document.getElementById("perimeterFt").textContent;
+      const quote = document.getElementById("quoteValue").textContent;
+
+      const jobs = JSON.parse(localStorage.getItem("driveway_jobs") || "[]");
+      jobs.unshift({
+        customer,
+        address,
+        rate,
+        area,
+        perimeter,
+        quote,
+        points: path,
+        savedAt: new Date().toLocaleString()
+      });
+
+      localStorage.setItem("driveway_jobs", JSON.stringify(jobs.slice(0, 20)));
+      refreshSavedJobs();
+      alert("Job saved on this device.");
+    }
+
+    function refreshSavedJobs() {
+      const jobs = JSON.parse(localStorage.getItem("driveway_jobs") || "[]");
+      const box = document.getElementById("savedJobs");
+
+      if (!jobs.length) {
+        box.innerHTML = "No saved jobs yet.";
+        return;
+      }
+
+      box.innerHTML = jobs.slice(0, 5).map((job, i) =>
+        `<div style="margin-bottom:8px;"><strong>${i + 1}. ${job.customer}</strong><br>${job.address}<br>${job.area} sq ft • ${job.quote}<br><span style="color:#6b7280;">${job.savedAt}</span></div>`
+      ).join("");
+    }
+
+    function exportJob() {
+      const customer = document.getElementById("customerInput").value.trim() || "Unnamed customer";
+      const address = document.getElementById("addressInput").value.trim() || "No address entered";
+      const area = document.getElementById("areaSqFt").textContent;
+      const perimeter = document.getElementById("perimeterFt").textContent;
+      const quote = document.getElementById("quoteValue").textContent;
+      const rate = parseFloat(document.getElementById("rateInput").value) || 0;
+
+      const text = [
+        "Driveway Measure Pro Export",
+        `Customer: ${customer}`,
+        `Address: ${address}`,
+        `Area: ${area} sq ft`,
+        `Perimeter: ${perimeter} ft`,
+        `Rate: $${rate.toFixed(2)} per sq ft`,
+        `Estimated Quote: ${quote}`,
+        `Points: ${JSON.stringify(path)}`
+      ].join("\\n");
+
+      const blob = new Blob([text], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "driveway-measure-export.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function loadExampleShape() {
+      const center = map.getCenter();
+      const lat = center.lat();
+      const lng = center.lng();
+      path = [
+        { lat: lat + 0.00008, lng: lng - 0.00007 },
+        { lat: lat + 0.00008, lng: lng + 0.00007 },
+        { lat: lat - 0.00008, lng: lng + 0.00005 },
+        { lat: lat - 0.00008, lng: lng - 0.00005 }
+      ];
+      syncPolygon();
+    }
+
+    loadGoogleMaps();
+  </script>
+</body>
+</html>
